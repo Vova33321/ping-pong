@@ -2,6 +2,8 @@ from pygame import *
 import socket
 import json
 from threading import Thread
+import menu
+
 
 # ---ПУГАМЕ НАЛАШТУВАННЯ ---
 WIDTH, HEIGHT = 800, 600
@@ -9,6 +11,7 @@ init()
 screen = display.set_mode((WIDTH, HEIGHT))
 clock = time.Clock()
 display.set_caption("Пінг-Понг")
+
 # ---СЕРВЕР ---
 def connect_to_server():
     while True:
@@ -40,9 +43,23 @@ def receive():
 # --- ШРИФТИ ---
 font_win = font.Font(None, 72)
 font_main = font.Font(None, 36)
+
 # --- ЗОБРАЖЕННЯ ----
+backgrounds_raw = image.load('image/clipboard_image_563c103013660187.png').convert()
+backgrounds = transform.scale(backgrounds_raw, (WIDTH, HEIGHT))
+
+raketka_raw = image.load('image/img_5.png').convert_alpha()
+raketka = transform.scale(raketka_raw, (55, 115))
 
 # --- ЗВУКИ ---
+mixer.init()
+mixer.music.load('song/0cc79e43a41cbe1.mp3')
+mixer.music.set_volume(menu.music_volume)
+mixer.music.play(-1)
+
+hit_sound = mixer.Sound("song/dragon-studio-tennis-ball-hit-386155.mp3")
+hit_sound.set_volume(0.5)
+
 
 # --- ГРА ---
 game_over = False
@@ -50,6 +67,7 @@ winner = None
 you_winner = None
 my_id, game_state, buffer, client = connect_to_server()
 Thread(target=receive, daemon=True).start()
+
 while True:
     for e in event.get():
         if e.type == QUIT:
@@ -57,7 +75,7 @@ while True:
 
     if "countdown" in game_state and game_state["countdown"] > 0:
         screen.fill((0, 0, 0))
-        countdown_text = font.Font(None, 72).render(str(game_state["countdown"]), True, (255, 255, 255))
+        countdown_text = font.Font(None, 72).render(str(game_state["countdown"]), True, (66, 90, 245))
         screen.blit(countdown_text, (WIDTH // 2 - 20, HEIGHT // 2 - 30))
         display.update()
         continue  # Не малюємо гру до завершення відліку
@@ -76,11 +94,11 @@ while True:
         else:
             text = "Пощастить наступним разом!"
 
-        win_text = font_win.render(text, True, (255, 215, 0))
+        win_text = font_win.render(text, True, (66, 90, 245))
         text_rect = win_text.get_rect(center=(WIDTH // 2, HEIGHT // 2))
         screen.blit(win_text, text_rect)
 
-        text = font_win.render('К - рестарт', True, (255, 215, 0))
+        text = font_win.render('К - рестарт', True, (66, 90, 245))
         text_rect = text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 120))
         screen.blit(text, text_rect)
 
@@ -88,23 +106,19 @@ while True:
         continue  # Блокує гру після перемоги
 
     if game_state:
-        screen.fill((30, 30, 30))
-        draw.rect(screen, (0, 255, 0), (20, game_state['paddles']['0'], 20, 100))
-        draw.rect(screen, (255, 0, 255), (WIDTH - 40, game_state['paddles']['1'], 20, 100))
+        screen.blit(backgrounds, (0, 0))  # Відображення вашої фонової картинки
+        screen.blit(raketka, (20, game_state['paddles']['0']))
+        screen.blit(raketka, (WIDTH - 75, game_state['paddles']['1']))  # Відступ 75 під ширину 55
         draw.circle(screen, (255, 255, 255), (game_state['ball']['x'], game_state['ball']['y']), 10)
-        score_text = font_main.render(f"{game_state['scores'][0]} : {game_state['scores'][1]}", True, (255, 255, 255))
-        screen.blit(score_text, (WIDTH // 2 -25, 20))
+        score_text = font_main.render(f"{game_state['scores'][0]} : {game_state['scores'][1]}", True, (66, 90, 245))
+        screen.blit(score_text, (WIDTH // 2 - 25, 20))
 
         if game_state['sound_event']:
-            if game_state['sound_event'] == 'wall_hit':
-                # звук відбиття м'ячика від стін
-                pass
             if game_state['sound_event'] == 'platform_hit':
-                # звук відбиття м'ячика від платформи
-                pass
+                hit_sound.play()
 
     else:
-        wating_text = font_main.render(f"Очікування гравців...", True, (255, 255, 255))
+        wating_text = font_main.render(f"Очікування гравців...", True, (66, 90, 245))
         screen.blit(wating_text, (WIDTH // 2 - 25, 20))
 
     display.update()
